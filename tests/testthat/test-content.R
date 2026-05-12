@@ -88,3 +88,32 @@ test_that("ContentToolResult@error requires a string or an error condition", {
     ContentToolResult("id", error = c("one", "two"))
   })
 })
+
+test_that("tool_result_string passes supported types through", {
+  expect_identical(tool_result_string("hi"), "hi")
+  expect_identical(tool_result_string(c("a", "b")), "a\nb")
+  expect_identical(tool_result_string(c(1L, 2L)), "1\n2")
+  expect_identical(tool_result_string(I(list(a = 1))), I(list(a = 1)))
+  expect_s3_class(tool_result_string(ContentText("hi")), "ellmer::ContentText")
+  values <- list(ContentText("a"), ContentText("b"))
+  expect_identical(tool_result_string(values), values)
+})
+
+test_that("tool_result_string aborts for unsupported return types (#858)", {
+  expect_snapshot(error = TRUE, tool_result_string(list(x = 1, y = 2)))
+
+  Greeting <- S7::new_class(
+    "Greeting",
+    properties = list(msg = S7::class_character)
+  )
+  expect_snapshot(error = TRUE, tool_result_string(Greeting(msg = "hi")))
+})
+
+test_that("tool_string flattens list-of-Content to text", {
+  req <- ContentToolRequest(id = "x", name = "t", arguments = list())
+  res <- new_tool_result(
+    req,
+    result = list(ContentText("Hello"), ContentText("World"))
+  )
+  expect_equal(tool_string(res), "Hello\nWorld")
+})

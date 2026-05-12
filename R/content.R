@@ -311,29 +311,85 @@ tool_errored <- function(x) !is.null(x@error)
 tool_error_string <- function(x) {
   if (inherits(x@error, "condition")) conditionMessage(x@error) else x@error
 }
+
+# Convert a tool's return value to its on-wire representation.
+#
+# Called at invoke time (see `new_tool_result()`) so that any conversion
+# failure is reported to the tool author, not to the model. Allowed return
+# types are:
+#
+# * a length-1 character string (the model-facing text);
+# * an atomic vector (collapsed to a string);
+# * an `AsIs` object (passed through verbatim);
+# * a `json` object (passed through verbatim);
+# * a `Content` or list of `Content` (handled later by `turn_contents_expand()`).
+#
+# Anything else is a tool-author error: we abort with a clear message that
+# names the offending type and tells the author how to fix it.
+tool_result_string <- function(x, call = caller_env()) {
+  if (is_string(x)) {
+    return(x)
+  }
+  if (inherits(x, "AsIs") || inherits(x, "json")) {
+    return(x)
+  }
+  if (S7_inherits(x, Content)) {
+    return(x)
+  }
+  if (is.list(x) && length(x) > 0 && all(map_lgl(x, S7_inherits, Content))) {
+    return(x)
+  }
+  if (is.character(x)) {
+    return(paste(x, collapse = "\n"))
+  }
+  if (is.atomic(x)) {
+    return(paste(format(x), collapse = "\n"))
+  }
+
+  cli::cli_abort(
+    c(
+      "Tool returned {.obj_type_friendly {x}}, which ellmer cannot send to the model.",
+      "i" = "Tools must return a string, atomic vector, `Content` (or list of `Content`), `json`, or an `AsIs`-wrapped value.",
+      "i" = "Wrap with `I()` to send the R object's `format()` representation, or convert explicitly with `jsonlite::toJSON()`."
+    ),
+    call = call
+  )
+}
+
 tool_string <- function(x) {
   if (tool_errored(x)) {
-    paste0("Tool calling failed with error ", tool_error_string(x))
-  } else if (inherits(x@value, "AsIs")) {
-    x@value
-  } else if (inherits(x@value, "json")) {
-    x@value
-  } else if (is.character(x@value)) {
-    paste(x@value, collapse = "\n")
-  } else {
-    withCallingHandlers(
-      to_json(x@value),
-      error = function(err) {
-        cli::cli_abort(
-          c(
-            "Could not convert tool result from {.obj_type_friendly {x@value}} to JSON.",
-            "i" = "If you are the tool author, update the tool to convert the result to a string or JSON."
-          ),
-          parent = err
-        )
-      }
-    )
+    return(paste0("Tool calling failed with error ", tool_error_string(x)))
   }
+
+  value <- x@value
+  if (inherits(value, "AsIs") || inherits(value, "json")) {
+    return(value)
+  }
+  if (is.character(value)) {
+    return(paste(value, collapse = "\n"))
+  }
+  if (S7_inherits(value, Content)) {
+    return(content_text_or_format(value))
+  }
+  if (is.list(value) && length(value) > 0 && all(map_lgl(value, S7_inherits, Content))) {
+    return(paste(map_chr(value, content_text_or_format), collapse = "\n"))
+  }
+
+  # `ContentToolResult()` may be constructed directly by users without going
+  # through `new_tool_result()`; fall back to invoke-time conversion so we still
+  # produce a clear, actionable error instead of crashing later.
+  tool_result_string(value)
+}
+
+# Best-effort text extraction from a `Content`. `contents_text()` returns
+# `NULL` for content types without a textual representation (e.g. images);
+# fall back to `format()` so callers always get a string.
+content_text_or_format <- function(x) {
+  txt <- contents_text(x)
+  if (is.null(txt)) {
+    txt <- format(x)
+  }
+  paste(as.character(txt), collapse = "\n")
 }
 
 tool_string_preview <- function(x) {

@@ -113,3 +113,23 @@
       ! <ellmer::ContentToolResult> object properties are invalid:
       - @error must be a single string or a condition object, not a character vector.
 
+# tool_result_string aborts for unsupported return types (#858)
+
+    Code
+      tool_result_string(list(x = 1, y = 2))
+    Condition
+      Error:
+      ! Tool returned a list, which ellmer cannot send to the model.
+      i Tools must return a string, atomic vector, `Content` (or list of `Content`), `json`, or an `AsIs`-wrapped value.
+      i Wrap with `I()` to send the R object's `format()` representation, or convert explicitly with `jsonlite::toJSON()`.
+
+---
+
+    Code
+      tool_result_string(Greeting(msg = "hi"))
+    Condition
+      Error:
+      ! Tool returned a <Greeting> object, which ellmer cannot send to the model.
+      i Tools must return a string, atomic vector, `Content` (or list of `Content`), `json`, or an `AsIs`-wrapped value.
+      i Wrap with `I()` to send the R object's `format()` representation, or convert explicitly with `jsonlite::toJSON()`.
+

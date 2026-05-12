@@ -18,41 +18,6 @@
     Message
       Replacing existing my_tool tool.
 
-# chat warns on tool failures
-
-    Code
-      . <- chat$chat("What are Joe, Hadley, Simon, and Tom's favorite colors?")
-    Condition
-      Warning:
-      Failed to evaluate 4 tool calls.
-      x [user_favorite_color (ID)]: User denied tool request
-      x [user_favorite_color (ID)]: User denied tool request
-      x [user_favorite_color (ID)]: User denied tool request
-      i ... and 1 more.
-
-# chat callbacks for tool requests/results
-
-    Code
-      . <- chat$chat("What are Joe and Hadley's favorite colors?")
-    Message
-      [1] Tool request: Joe
-      [1] Tool result: blue
-      [2] Tool request: Hadley
-      [2] Tool result: red
-
----
-
-    Code
-      chat$on_tool_request(function(data) NULL)
-    Condition
-      Error:
-      ! `callback` must have the argument `request`; it currently has `data`.
-    Code
-      chat$on_tool_result(function(data) NULL)
-    Condition
-      Error:
-      ! `callback` must have the argument `result`; it currently has `data`.
-
 # invoke_tools() echoes tool requests and results
 
     Code
@@ -63,7 +28,11 @@
       ( ) [tool call] my_tool(x = 1)
       # #> Error: Unused argument: x
       ( ) [tool call] tool_list()
-      o #> {"a":1,"b":2}
+      # #> Error: Tool returned a list, which ellmer cannot send to the model.
+        #> i Tools must return a string, atomic vector, `Content` (or list of
+      `Content`), `json`, or an `AsIs`-wrapped value.
+        #> i Wrap with `I()` to send the R object's `format()` representation, or
+      convert explicitly with `jsonlite::toJSON()`.
       ( ) [tool call] tool_chr()
       o #> a
         #> b
@@ -86,7 +55,11 @@
       # #> Error: Unexpected input
         #> i Please revise and try again.
       o #> 1
-      o #> {"a":1,"b":2}
+      # #> Error: Tool returned a list, which ellmer cannot send to the model.
+        #> i Tools must return a string, atomic vector, `Content` (or list of
+      `Content`), `json`, or an `AsIs`-wrapped value.
+        #> i Wrap with `I()` to send the R object's `format()` representation, or
+      convert explicitly with `jsonlite::toJSON()`.
       o #> a
         #> b
         #> c
@@ -98,7 +71,11 @@
       ( ) [tool call] my_tool(x = 1)
       # #> Error: Unused argument: x
       ( ) [tool call] tool_list()
-      o #> {"a":1,"b":2}
+      # #> Error: Tool returned a list, which ellmer cannot send to the model.
+        #> i Tools must return a string, atomic vector, `Content` (or list of
+      `Content`), `json`, or an `AsIs`-wrapped value.
+        #> i Wrap with `I()` to send the R object's `format()` representation, or
+      convert explicitly with `jsonlite::toJSON()`.
       ( ) [tool call] tool_chr()
       o #> a
         #> b

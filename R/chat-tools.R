@@ -137,12 +137,29 @@ new_tool_result <- function(request, result = NULL, error = NULL) {
   check_exclusive(result, error)
 
   if (!is.null(error)) {
-    ContentToolResult(error = error, request = request)
-  } else if (is_tool_result(result)) {
-    set_props(result, request = request)
-  } else {
-    ContentToolResult(value = result, request = request)
+    return(ContentToolResult(error = error, request = request))
   }
+
+  if (is_tool_result(result)) {
+    # Tool returned a `ContentToolResult` directly. Convert its value to the
+    # on-wire representation now (unless the user opted out by setting an
+    # error themselves).
+    if (is.null(result@error)) {
+      result <- set_props(result, value = tool_result_string(result@value))
+    }
+    return(set_props(result, request = request))
+  }
+
+  if (promises::is.promise(result)) {
+    # Async path: the sync invoker reports a clearer error downstream by
+    # inspecting `@value`; preserve the promise so that check still fires.
+    return(ContentToolResult(value = result, request = request))
+  }
+
+  ContentToolResult(
+    value = tool_result_string(result),
+    request = request
+  )
 }
 
 # Also need to handle edge cases: https://platform.openai.com/docs/guides/function-calling/edge-cases

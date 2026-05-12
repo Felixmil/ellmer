@@ -1,5 +1,7 @@
 # ellmer (development version)
 
+* Tool return values are now validated and converted to their on-wire representation at invoke time, not when the result is later sent to the model. Tools must return a string, atomic vector, `Content` (or list of `Content`), `json`, or an `AsIs`-wrapped value; any other return type aborts immediately with a clear, actionable error that names the offending type. `tool_string()` now also flattens a list of `Content` to text so that consumers without rich-content rendering (e.g. MCP transports) still receive a usable string instead of crashing during JSON serialization (#858).
+
 # ellmer 0.4.1
 
 * ellmer is now instrumented with OpenTelemetry, so that traces are emitted whenever the (suggested) `otel` package is installed and a tracer is active.
